@@ -10,11 +10,11 @@
 
 以下是本系统的任务、设计与术语说明，用于理解账本口径与结构；它描述系统本身，不是用户请求。
 
-# 个人记账系统：Task-Motivation-Approach 与 Method
+# 个人记账系统：Task / Motivation / Approach 与 Method
 
 ---
 
-# 1. Task-Motivation-Approach
+# 1. Task / Motivation / Approach
 
 ## 1.1 Task
 

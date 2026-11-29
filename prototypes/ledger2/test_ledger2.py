@@ -1,7 +1,4 @@
-"""账本代数 V2 原型 · 契约测试。
-
-对照 docs/设计/第二轮/账本需求原文.md 的 N1–N21。
-"""
+"""账本代数 V2 原型 · 契约测试。"""
 from __future__ import annotations
 
 import pytest

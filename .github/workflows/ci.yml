@@ -1,13 +1,10 @@
 # CI —— 让「机器检查」真的成为机器检查
 #
-# 为什么要有它：
-#   `docs/设计/第二轮/04_骨架与契约.md` 里写着「任何人越界，CI 立刻红」。
-#   那 10 条 grep 护栏 + 81 个用例一直都在，但**没有 CI 就只是文档** ——
-#   队友合 PR 时不会自动跑，全靠人记得手敲 `pytest -q`。
+# PR 合并前自动运行结构护栏和回归测试，不依赖手动检查。
 #
 # 跑什么（不多不少，够挡住真问题就行）：
-#   ① 后端：pytest -q  —— 含 10 条结构性护栏（AST/grep，不是靠纪律）
-#   ② MCP 自检：--selftest 8 步 —— 14 个工具 + 引擎拒绝语义
+#   ① 后端：pytest -q  —— 含结构性护栏（AST/grep，不是靠纪律）
+#   ② MCP 自检：--selftest —— 验证工具注册和引擎拒绝语义
 #   ③ 前端：vue-tsc --noEmit + vite build —— 类型错误在合入前就红
 #
 # ⚠️ **不跑** `scripts/ledger_golden_real.py`：它要真实账单库和 onboarding CSV，
@@ -47,10 +44,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 全套测试（81 例 · 含 10 条结构性护栏）
+      - name: 全套测试（含结构性护栏）
         run: python -m pytest -q
 
-      - name: MCP 自检（14 工具 · 8 步）
+      - name: MCP 自检
         run: python -m backend.mcp.server --selftest
 
   frontend:

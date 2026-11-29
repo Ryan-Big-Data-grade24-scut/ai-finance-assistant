@@ -66,7 +66,7 @@ try {
         "backend\mcp\server.py",
         "backend\classification\service.py",
         "backend\importer\alipay.py",
-        "frontend\src\components\StarInspector.vue",
+        "frontend\src\views\Ledger2View.vue",
         "frontend\package.json",
         "frontend\package-lock.json",
         "frontend\vite.config.ts",
@@ -84,10 +84,6 @@ try {
             throw "Required release file is missing: $relative"
         }
     }
-    $v31Acceptance = Get-ChildItem -LiteralPath (Join-Path $stageProject "docs") -Recurse -File -Filter "V3.1-*.md"
-    if (-not $v31Acceptance) {
-        throw "Required V3.1 acceptance document is missing under docs"
-    }
 
     $forbidden = Get-ChildItem -LiteralPath $stageProject -Recurse -Force | Where-Object {
         $relative = $_.FullName.Substring($stageProject.Length).TrimStart('\', '/')
@@ -104,12 +100,19 @@ try {
         throw "Forbidden files reached staging: $($forbidden.FullName -join ', ')"
     }
 
+    $importExampleCsvs = @(
+        "frontend/src/assets/import-examples/alipay-demo.csv",
+        "frontend/src/assets/import-examples/bank-demo.csv",
+        "frontend/src/assets/import-examples/fund-demo.csv",
+        "frontend/src/assets/import-examples/order-demo.csv"
+    )
     $csvOutsideSamples = Get-ChildItem -LiteralPath $stageProject -Recurse -File -Filter "*.csv" | Where-Object {
-        $relative = $_.FullName.Substring($stageProject.Length).TrimStart('\', '/')
-        -not $relative.StartsWith("sample_data" + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)
+        $relative = $_.FullName.Substring($stageProject.Length).TrimStart('\', '/').Replace('\', '/')
+        -not $relative.StartsWith("sample_data/", [System.StringComparison]::OrdinalIgnoreCase) -and
+        $importExampleCsvs -notcontains $relative
     }
     if ($csvOutsideSamples) {
-        throw "CSV outside sample_data is not allowed: $($csvOutsideSamples.FullName -join ', ')"
+        throw "CSV outside sample_data or the bundled import examples is not allowed: $($csvOutsideSamples.FullName -join ', ')"
     }
 
     $textExtensions = @(".py", ".ts", ".vue", ".js", ".json", ".md", ".txt", ".ps1", ".cmd", ".sql", ".html", ".css")
@@ -139,9 +142,6 @@ try {
                 throw "ZIP verification failed; missing: $entry"
             }
         }
-        if (-not ($entries | Where-Object { $_ -match '^ai-finance-assistant-main/docs/.*/V3\.1-.*\.md$' })) {
-            throw "ZIP verification failed; V3.1 acceptance document is missing"
-        }
         $badEntries = $entries | Where-Object {
             $_ -match '/(\.venv|venv|node_modules|\.git|dist|__pycache__|\.pytest_cache|\.runtime|coverage|htmlcov|private_input)/' -or
             $_ -match '/\.env$' -or
@@ -157,7 +157,15 @@ try {
     }
 
     $item = Get-Item -LiteralPath $target
-    $hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    $stream = $item.OpenRead()
+    try {
+        $hash = [System.BitConverter]::ToString($sha256.ComputeHash($stream)).Replace('-', '')
+    }
+    finally {
+        $stream.Dispose()
+        $sha256.Dispose()
+    }
     Write-Output "PACKAGE_OK"
     Write-Output "Path=$($item.FullName)"
     Write-Output "Files=$entryCount"

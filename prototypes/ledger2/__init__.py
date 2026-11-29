@@ -1,8 +1,5 @@
 """账本代数 V2 原型。
 
-对照文档：docs/设计/第二轮/账本需求原文.md（N1–N21）
-数据结构：docs/设计/第二轮/05_账本数据结构.md
-
 这是一个**独立原型**：自己的 schema、自己的连接、自己的测试。
 不 import 也不改动 backend/ledger 与 db/schema.sql。
 """

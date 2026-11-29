@@ -125,9 +125,6 @@ def test_boundary_has_no_sql(rel):
     会在同一个函数里悄悄合流。
 
     唯一例外：mcp/server.py 的 `_selftest` —— 它要往临时库里塞数据。
-
-    ⚠️ V3 现状：**main.py 是红的**（见 tests/护栏覆盖说明.md）。
-    越界的是 health / import_history / ai classification 三处直查。
     """
     path = BACKEND / rel
     allowed = _selftest_lines(path) if rel.endswith("server.py") else set()

@@ -161,11 +161,10 @@ def main() -> None:
             (package / 'Start-ATLAS.cmd').write_text(LAUNCHER, encoding='ascii', newline='\r\n')
             (package / '开始使用.txt').write_text(QUICK_START, encoding='utf-8-sig', newline='\r\n')
             shutil.copy2(ROOT / 'README.md', package / 'README.md')
-            for directory in ('docs', 'synthetic-data'):
-                for file in (ROOT / directory).rglob('*.md'):
-                    target = package / file.relative_to(ROOT)
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(file, target)
+            for relative in ('synthetic-data/README.md', 'scripts/synth/MODEL.md', 'scripts/synth/GROUND_TRUTH.md'):
+                target = package / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / relative, target)
             generated = shutil.make_archive(str(stage / 'payload'), 'zip', stage, package.name)
             os.rename(generated, output)
     except (OSError, ValueError, sqlite3.Error) as exc:

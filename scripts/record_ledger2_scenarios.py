@@ -1077,10 +1077,7 @@ def main() -> None:
         for t in group:
             index.append(f"| `{t['name']}` | {t['section'] or '—'} | {t['doc'] or '—'} |")
         index.append('')
-    index += ['## 对应的文档', '',
-              '- 结构设计：`docs/设计/第二轮/05_账本数据结构.md`（表/类/函数/Q1–Q5 的落法）',
-              '- 需求锚点：`docs/设计/第二轮/账本需求原文.md`（N1–N21）', '',
-              '> 所有数据都是**虚构的**（示例小店/示例公司），不碰真库 `db/bills.db`。', '']
+    index += ['> 所有数据都是**虚构的**（示例小店/示例公司），不碰真库 `db/bills.db`。', '']
     (OUT_ROOT / 'README.md').write_text('\n'.join(index), encoding='utf-8')
     print(f'\n输出目录：{OUT_ROOT}')
 

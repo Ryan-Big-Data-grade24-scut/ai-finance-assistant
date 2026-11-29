@@ -902,9 +902,8 @@ def main() -> None:
         for t in group:
             index.append(f"| `{t['name']}` | {t['section'] or '—'} | {t['doc'] or '—'} |")
         index.append('')
-    index += ['## 对应的文档', '',
-              '- 数据结构：`docs/设计/第二轮/05_账本数据结构.md`（含初始化 / 卸载 / 人工字段一节）',
-              '- 验证记录（初始化前）：`../04_账本代数V2-验证记录/`、`../05_账本代数V2-边界场景/`', '']
+    index += ['## 验证记录（初始化前）', '',
+              '`../04_账本代数V2-验证记录/`、`../05_账本代数V2-边界场景/`', '']
     (OUT_ROOT / 'README.md').write_text('\n'.join(index), encoding='utf-8')
     print(f'\n输出目录：{OUT_ROOT}')
 
