@@ -24,6 +24,13 @@ db/backups/
 !sample_data/*.csv
 !sample_data/*.zip
 
+# 导入指引随前端发布的虚构样例，仅放行以下文件。
+!/frontend/src/assets/import-examples/wechat-demo.xlsx
+!/frontend/src/assets/import-examples/alipay-demo.csv
+!/frontend/src/assets/import-examples/bank-demo.csv
+!/frontend/src/assets/import-examples/order-demo.csv
+!/frontend/src/assets/import-examples/fund-demo.csv
+
 # ---- Python ----
 __pycache__/
 *.py[cod]

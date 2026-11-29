@@ -35,6 +35,7 @@ _ACTIVE_KEY = 'active_library_id'
 _STARTUP_PATH_KEY = 'startup_library_path'
 _REGISTRY_ENV = 'LIBRARY_REGISTRY_DB'
 _MANAGED_FILENAME = re.compile(r'library-[0-9a-f]{12}\.db')
+TEACHER_BLANK_NAME = 'library-a71a50000001.db'
 _lock = threading.RLock()
 _mutation_lock = asyncio.Lock()
 _registry_path: Path | None = None
@@ -322,6 +323,43 @@ def list_libraries() -> dict:
         bootstrap()
         with closing(_connect()) as conn:
             return _snapshot(conn)
+
+
+def prepare_teacher_libraries(blank_path: Path) -> None:
+    """Register the two bundled ledgers at their actual extraction path."""
+    marker = 'teacher_package_initialized'
+    with _lock, closing(_connect()) as conn, conn:
+        conn.execute('BEGIN IMMEDIATE')
+        desktop_path = Path(db.DB_PATH).resolve()
+        saved = conn.execute(
+            'SELECT value FROM library_meta WHERE key = ?', (_STARTUP_PATH_KEY,),
+        ).fetchone()
+        if saved and not _same_path(saved['value'], desktop_path):
+            previous_dir = Path(saved['value']).parent
+            for row in conn.execute('SELECT id, path FROM libraries').fetchall():
+                old_path = Path(row['path'])
+                if _same_path(old_path.parent, previous_dir):
+                    conn.execute(
+                        'UPDATE libraries SET path = ? WHERE id = ?',
+                        (str(desktop_path.parent / old_path.name), row['id']),
+                    )
+            conn.execute(
+                'UPDATE library_meta SET value = ? WHERE key = ?',
+                (str(desktop_path), _STARTUP_PATH_KEY),
+            )
+        if conn.execute('SELECT 1 FROM library_meta WHERE key = ?', (marker,)).fetchone():
+            return
+        if not desktop_path.is_file() or not blank_path.is_file():
+            raise RuntimeError('教师包账本缺失，请完整解压 ZIP 后再启动。')
+        _startup_path(conn)
+        demo = _register_current(conn)
+        conn.execute('UPDATE libraries SET name = ? WHERE id = ?', ('演示账本', demo['id']))
+        conn.execute(
+            'INSERT INTO libraries(id, name, path) VALUES(?, ?, ?)',
+            ('lib_teacher_blank', '空白导入账本', str(blank_path.resolve())),
+        )
+        _set_active(conn, demo['id'])
+        conn.execute('INSERT INTO library_meta(key, value) VALUES(?, ?)', (marker, '1'))
 
 
 def _prepare(path: Path) -> None:

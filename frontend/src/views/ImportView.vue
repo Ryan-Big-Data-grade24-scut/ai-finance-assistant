@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getActiveLibrary, type LedgerLibrary } from '@/api/libraries'
 import { commitImport, getImportHistory, previewImport } from '@/api/imports'
+import StatementImportGuide from '@/components/StatementImportGuide.vue'
 import {
   analyzeAIImport, calibrateAIImport, commitAIImport, getAISettings,
   getAIProposals, getAIProposal, confirmAIProposal, resolveAIProposal, rejectAIProposal,
@@ -416,6 +417,7 @@ onBeforeUnmount(() => previewController?.abort())
     <section class="card">
       <h2>导入账单</h2>
       <p class="hint">可以一次选择多份账单。预览解析结果后，再确认写入当前账本。</p>
+      <StatementImportGuide :upload-disabled="busy === 'commit'" @choose-file="openFilePicker" />
       <template v-if="SHOW_AI_IMPORT">
         <div class="ai-config-banner" v-if="aiSettings?.configured && aiSettings.allow_external_processing">
           <span class="ai-dot"></span><span>AI 已配置：{{ aiSettings.provider_label }} · {{ aiSettings.model }}</span>
@@ -482,6 +484,9 @@ onBeforeUnmount(() => previewController?.abort())
           </div>
           <template v-if="bill.preview && !bill.result">
             <p class="batch-detail">{{ bill.preview.platform_name }} · {{ bill.preview.total }} 笔有效交易 · {{ bill.preview.date_from }} — {{ bill.preview.date_to }}</p>
+            <p class="batch-detail">
+              支出合计 ¥{{ bill.preview.amount_sum.toFixed(2) }}<template v-for="(count, direction) in bill.preview.by_direction" :key="direction"> · {{ direction }} {{ count }} 笔</template>
+            </p>
             <div v-if="bill.preview.warnings.length" class="warnings">
               <strong v-if="bill.preview.failed">{{ bill.preview.failed }} 行异常将跳过</strong>
               <p v-for="(warning, index) in bill.preview.warnings" :key="index">{{ warning }}</p>
