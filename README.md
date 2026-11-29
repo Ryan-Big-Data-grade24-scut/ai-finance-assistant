@@ -62,38 +62,115 @@
 
 ## 1. 安装与启动 / Install & launch
 
-以下命令在 **Windows PowerShell** 中执行。先安装 Git、Python（推荐 3.12）和 Node.js LTS（含 npm），并确保命令在 `PATH` 上。本例验证环境使用 Python 3.12.7、Node.js 24.14.0、npm 11.9.0。首次安装依赖需要联网。
+| 你手上有什么 | 从哪里启动 |
+|---|---|
+| 教师测试包 ZIP | 解压后双击 `Start-ATLAS.cmd` |
+| GitHub 仓库或源码 ZIP | 安装一次依赖后双击 `一键启动财务助手.cmd` |
+| 要调试或编译源码 | 见下方的「前后端分开启动」或「用单进程启动编译版」 |
+
+### 1.1 教师包，Windows x64
+
+1. **完整解压**教师包 ZIP，进入 `ATLAS-Teacher` 文件夹。
+2. 双击 **`Start-ATLAS.cmd`**。启动器会选择一个可用的本地端口并打开默认浏览器。浏览器若未打开，复制窗口里的 `http://127.0.0.1:端口`。
+3. 可选 **演示账本**查看预置流水、账单报告和账本工作台。建议选账本有流水的月份，再从报告点击具体分类或交易，核对数字来源。
+4. 可选 **空白导入账本**复现导入。在「导入账单」下载虚构样例，预览、确认后检查新增笔数，再导入同一文件检查去重。
+5. 带已保存 AI 配置的包，可打开「AI 设置」并点「测试已保存的连接」。云端模型运行需要联网，也受服务可用性和 Key 额度影响。
+6. 使用完毕，在启动窗口按 Ctrl+C 或关闭窗口。账本保存在解压目录的 `app/db/`。重新解压到另一目录可得到一个全新的测试副本。
+
+教师包已带 Python 运行时和编译好的 Vue 网页，服务绑定本机。需要固定端口或手动打开浏览器时，可在解压目录运行：
 
 ```powershell
-git --version
+.\Start-ATLAS.cmd --port 8765 --no-browser
+Invoke-RestMethod http://127.0.0.1:8765/health
+```
+
+第二行请在另一个 PowerShell 执行，预期返回 `status: ok`。本地接口文档为同一地址的 `/docs`。若固定端口被占用，可双击启动器让系统重新选端口。包含现有账本或有效 AI Key 的教师包应通过课程私有渠道交付。
+
+### 1.2 从源码安装并一键启动
+
+在 **Windows PowerShell** 中执行。准备 Windows x64、Python 3.12 和 Node.js LTS（含 npm）。通过 Git 克隆时还需要 Git。通过 ZIP 获取源码时，解压后直接打开源码根目录。首次安装项目依赖需要联网。
+
+```powershell
 python --version
 node --version
 npm.cmd --version
 
-git clone https://github.com/Ryan-Big-Data-grade24-scut/ai-finance-assistant.git
+git clone --branch 项目整理 https://github.com/Ryan-Big-Data-grade24-scut/ai-finance-assistant.git
 cd ai-finance-assistant
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 ```
 
-`setup.ps1` 创建项目自己的 `.venv`，安装后端、测试和前端依赖。任何版本检查未通过，先装齐工具再运行安装脚本。`-ExecutionPolicy Bypass` 只作用于此次启动的 PowerShell 进程，不需要更改系统执行策略。安装脚本末尾也会列出开发用的 `start-all.ps1`，本指南统一使用下方的 `.cmd` 入口。
-
-之后每次运行以下命令（也可在资源管理器双击同名文件）：
+`setup.ps1` 在仓库内建立 `.venv`，安装后端、测试和前端依赖。以下命令与资源管理器双击同一个入口等效：
 
 ```powershell
 .\一键启动财务助手.cmd
 ```
 
-启动器会自动在浏览器打开 <http://127.0.0.1:5173>，页面显示「选择一本账本」。另在 PowerShell 中检查后端，预期 `status` 为 `ok`：
+默认页面为 <http://127.0.0.1:5173>，后端健康检查为 <http://127.0.0.1:8000/health>，接口文档为 <http://127.0.0.1:8000/docs>。界面出现「选择一本账本」即可开始。关闭启动窗口或按 Ctrl+C 会同时停止前后端。
+
+端口占用时可指定成对的端口，浏览器用新的前端端口：
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
+.\一键启动财务助手.cmd -BackendPort 18000 -FrontendPort 15173 -NoBrowser
+Invoke-RestMethod http://127.0.0.1:18000/health
 ```
 
-- **端口占用：** 启动器不会关闭其他进程。可改用 `.\一键启动财务助手.cmd -BackendPort 18000 -FrontendPort 15173`，前端改开 `http://127.0.0.1:15173`，健康检查改用 `18000`。其他步骤不变。
-- **启动失败：** 检查仓库上一级 `.runtime/` 下的 `backend-error.log` 和 `frontend-error.log`；缺依赖时重跑安装脚本。
-- **停止：** 关闭启动窗口，或在窗口里按 Ctrl+C。前后端会一起停止，本地账本会保留。服务默认绑定本机。
+上例的健康检查在另一窗口运行，手动打开 <http://127.0.0.1:15173>。移除 `-NoBrowser` 可自动打开浏览器。日志位于仓库上一级 `.runtime/`，先看 `backend-error.log` 和 `frontend-error.log`，再看对应的普通日志。缺依赖时可重跑安装脚本。项目数据写入仓库内 `db/`。
 
-> **EN — Install and launch.** Install Git, Python 3.12 and Node.js LTS, then run `scripts/setup.ps1` once. Double-click `一键启动财务助手.cmd` to launch the app and open <http://127.0.0.1:5173>. Use `-BackendPort 18000 -FrontendPort 15173` if the default ports are taken. Close the launcher window or press Ctrl+C to stop both local services.
+### 1.3 用两个窗口启动源码
+
+先完成 1.2 的初始化。在项目根目录分别打开两个 PowerShell 窗口。
+
+```powershell
+# 窗口 A，后端
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-backend.ps1 -Port 8000 -NoReload
+
+# 窗口 B，前端
+$env:API_TARGET = 'http://127.0.0.1:8000'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-frontend.ps1 -Port 5173
+```
+
+浏览器打开 <http://127.0.0.1:5173>。后端需要热重载时移除 `-NoReload`。更换后端端口时同步修改 `API_TARGET`。两个窗口各按 Ctrl+C 停止。
+
+也可用仓库的双窗口启动脚本。它会启动或复用可识别的项目服务，并打开星图入口。换端口时同时传两个参数。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-all.ps1 -BackendPort 8000 -FrontendPort 5173
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1
+```
+
+`check.ps1` 检查默认端口和业务接口。使用自定义端口时，改用相应的 `/health` 和前端地址手工检查。结束双窗口模式时关掉对应的前端和后端窗口。
+
+### 1.4 从源码编译再启动
+
+仍需先完成 1.2 的初始化。这个模式由一个 Python 进程同时提供 API 和编译好的页面。
+
+```powershell
+Push-Location .\frontend
+npm.cmd run build
+Pop-Location
+.\.venv\Scripts\python.exe -m backend.serve_web --port 8765
+```
+
+打开 <http://127.0.0.1:8765>，健康检查及接口文档分别在 `/health` 和 `/docs`。可用 `--no-browser` 禁止自动开页，省略 `--port` 时系统会自动选端口。在启动窗口按 Ctrl+C 停止。更新前端源码后重新构建。
+
+### 1.5 制作新的教师包
+
+先按 1.2 安装依赖，并按 1.4 编译前端。下载 [Python 3.12.10 官方 Windows x64 嵌入式运行时](https://www.python.org/downloads/release/python-31210/#files)，选 **Windows embeddable package (64-bit)**。在源码目录执行：
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.build_teacher_package `
+  --runtime-zip 'C:\Downloads\python-3.12.10-embed-amd64.zip' `
+  --output '..\ATLAS-V9-Teacher-Windows-x64.zip'
+```
+
+默认用当前账本的 SQLite 快照作为演示账本。可用 `--demo-db 路径` 指定另一个有流水的账本。构建时使用新输出文件名。需要把有效 AI 配置一起带走时追加 `--include-ai-settings`，打包工具会给副本重新加密，并同时配置两本测试账本。该选项生成的 ZIP 含可恢复的凭据，只走课程私有渠道。发给老师前，把 ZIP 解压到一个新路径，检查双击启动、两本账切换和预览导入。
+
+> **EN — Launch options.** On Windows x64, extract the teacher ZIP and double-click `Start-ATLAS.cmd`. The browser opens on a free localhost port. Select the demonstration ledger to inspect populated reports and the ledger workspace, or the blank ledger to practice importing the downloadable examples. For source setup, install Python 3.12 and Node.js LTS and run `scripts/setup.ps1`. Use the one-click command, the two development scripts, or build the frontend and run `python -m backend.serve_web --port 8765`. Optional saved AI credentials require access to their provider.
+
+从首页选择或新建账本，打开「导入账单」→「如何导出并导入账单」，按账单来源查看导出步骤和所需文件。没有现成文件时，可新建空账本，从指引下载虚构样例练习。选择一份或多份文件，先预览平台、日期范围和笔数，再确认写入当前账本。
+
+> **EN — Import statements.** Choose or create a ledger, then open `导入账单` (Import statements). Expand `如何导出并导入账单` and choose a statement source for export steps and a downloadable fictional example. Select one or more files, review the preview, and confirm the import.
 
 ---
 
@@ -150,7 +227,7 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 ## 4. 数据边界与排错 / Data boundary & troubleshooting
 
 - **仓库只放说明、提示词、方法和聚合结果。** 真实或真实衍生的逐笔账单、答案表、`db/*.db`、`private_input/`、`*.zip`、逐笔 CSV、原始日志、截图和密钥都不入 Git。
-- **`sample_data/` 只放虚构的顶层 CSV/ZIP。** 本用例不使用虚构数据冒充真实账单。
+- **仓库里的示例逐笔数据均为虚构。** `sample_data/` 存放 CSV/ZIP，导入页另附明确标记的虚构练习文件。
 - **AI 用例只使用课程渠道的脱敏包。** 不要把个人账单替换进去；用云端模型时，必要交易字段会发送给该服务商。
 - **排错：** 端口占用见第 1 节；导入失败先看预览提示的行号；模型无响应先点「测试已保存的连接」，再检查 Base URL 和模型名；只读阶段发现账本被改动，立即停止并记录，不要继续写账。
 
@@ -187,7 +264,7 @@ ATLAS is a local-first personal finance app for Windows. It imports Alipay and W
 
 **Acceptance case (the main thing to review):** [`docs/验收/饮食支出梳理-AI.md`](docs/验收/饮食支出梳理-AI.md). Using a real-source, sanitized October 2025 statement (210 expenses), it checks whether ATLAS can list every possible food row and classify it as *meal*, *snack & drink* or *needs review*, with a reason per row, while keeping campus stores, transfers, red packets, refunds, parking, medicine and other non-food items out. Expected weekly/monthly counts and sums are in the case. The sanitized package is delivered separately; the repository contains no per-row bills.
 
-**Quick start.** Install Git, Python 3.12 and Node.js LTS, then run `scripts/setup.ps1` once. Double-click `一键启动财务助手.cmd` to open <http://127.0.0.1:5173>. To use different ports, pass `-BackendPort 18000 -FrontendPort 15173`. Close the launcher window or press Ctrl+C to stop.
+**Quick start.** For the Windows x64 teacher ZIP, extract it and double-click `Start-ATLAS.cmd`. For source, run `scripts/setup.ps1` once and then use `一键启动财务助手.cmd`. [Section 1](#install) covers all launch modes, health checks, ports and packaging.
 
 **No-AI check:** [`docs/验收/无AI操作验收.md`](docs/验收/无AI操作验收.md) uses fully fictional statements to verify import, reports, grouping, undo/redo, budget arithmetic, exception handling and 3,000-row dedupe.
 
